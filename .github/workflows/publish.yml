@@ -1,0 +1,124 @@
+---
+# GNU General Public License v3.0+ (see LICENSES/GPL-3.0-or-later.txt or
+# https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Felix Fontein <felix@fontein.de>
+
+name: nox
+'on':
+  push:
+    tags:
+      # Unfortunately GitHub Actions doesn't allow regular expressions or something else
+      # that's actually useful, but only glob patterns. So we have to stick to "a string
+      # that starts with a digit" as a substitute for "this is a semver version string".
+      - "[0-9]*"
+
+env:
+  FORCE_COLOR: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Build release ${{ github.ref_name }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: 3.15
+          update-environment: true
+
+      - name: Install hatch and antsibull-changelog
+        run: |
+          pip install hatch antsibull-changelog
+
+      - name: Build ${{ github.ref_name }}
+        run: |
+          rm -rf dist/
+          hatch build --clean dist/
+
+      - name: Get changelog for ${{ github.ref_name }}
+        run: |
+          antsibull-changelog generate --output release-changelog.md --only-latest --output-format md --output-no-section-ids -v
+
+      - name: Upload distribution
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: distribution
+          path: dist/
+          if-no-files-found: error
+
+      - name: Upload changelog
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: changelog
+          path: release-changelog.md
+          if-no-files-found: error
+
+  publish:
+    name: Publish release ${{ github.ref_name }} to PyPI
+    needs:
+      - build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/antsibull-changelog
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distribution
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: distribution
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          verbose: true
+          print-hash: true
+
+  create-release:
+    name: Create draft release ${{ github.ref_name }} on GitHub
+    needs:
+      - publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # For creating the GitHub release.
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download changelog
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: changelog
+          path: .
+
+      - name: Create draft release ${{ github.ref_name }}
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |-
+          gh
+          release
+          create
+          "${VERSION}"
+          --verify-tag
+          --title
+          "${VERSION}"
+          --notes-file
+          release-changelog.md
+          --draft
