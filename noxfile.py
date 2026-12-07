@@ -340,6 +340,13 @@ def publish(session: nox.Session):
     check_no_modifications(session)
     install(session, "hatch")
     session.run("hatch", "publish", *session.posargs)
+    session.notify("post_release")
+
+
+@nox.session
+def post_release(session: nox.Session):
+    check_no_modifications(session)
+    install(session, "hatch")
     session.run("hatch", "version", "post")
     session.run("git", "add", "src/antsibull_changelog/__init__.py", external=True)
     session.run(
