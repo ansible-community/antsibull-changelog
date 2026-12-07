@@ -89,13 +89,22 @@ To run specific tests:
    * Creates `changelogs/fragments/<version>.yml` with a `release_summary` section.
    * Runs `antsibull-changelog release` and adds the changed files to git.
    * Commits with message `Release <version>.` and runs `git tag -a -m 'antsibull-changelog <version>' <version>`.
-   * Runs `hatch build --clean`.
-2. Run `git push` to the appropriate remotes.
-3. Once CI passes on GitHub, run `nox -e publish`. This:
-   * Runs `hatch publish`;
-   * Bumps the version to `<version>.post0`;
-   * Adds the changed file to git and run `git commit -m 'Post-release version bump.'`;
-4. Run `git push --follow-tags` to the appropriate remotes and create a GitHub release.
+   * Runs `hatch build --clean` as a local packaging check; GitHub Actions builds
+     the distributions used for publishing.
+2. Push the release commit without the tag, for example with
+   `git push --no-follow-tags origin HEAD`, and wait for CI to pass.
+3. Push the release tag with `git push origin tag <version>`. This triggers
+   GitHub Actions to build and publish the distributions to PyPI.
+4. Wait for publishing to succeed and check that the version appears on
+   [PyPI](https://pypi.org/project/antsibull-changelog/).
+5. Create a GitHub release for the tag using that version's changelog as the
+   release notes. You can use the web UI or the optional `nox -e github_release`
+   session. The session requires the [GitHub CLI](https://cli.github.com/) and
+   authentication with `gh auth login`.
+6. Run `nox -e post_release` to bump the version to `<version>.post0` and create
+   the signed `Post-release version bump.` commit. Push this commit upstream.
+
+If publishing fails, fix the cause and rerun the failed jobs in GitHub Actions.
 
 ## License
 

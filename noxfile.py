@@ -12,6 +12,9 @@ from functools import partial
 from pathlib import Path
 
 import nox
+from packaging.version import Version
+
+RELEASE_REPOSITORY = "ansible-community/antsibull-changelog"
 
 DEFAULT_MODE = os.environ.get("OTHER_ANTSIBULL_MODE", "auto")
 IN_CI = "GITHUB_ACTIONS" in os.environ
@@ -336,14 +339,48 @@ def bump(session: nox.Session):
 
 
 @nox.session
-def publish(session: nox.Session):
+def post_release(session: nox.Session):
+    """Create the local post-release version bump after publishing to PyPI."""
     check_no_modifications(session)
     install(session, "hatch")
-    session.run("hatch", "publish", *session.posargs)
     session.run("hatch", "version", "post")
     session.run("git", "add", "src/antsibull_changelog/__init__.py", external=True)
     session.run(
         "git", "commit", "-m", "Post-release version bump.", "--gpg-sign", external=True
+    )
+
+
+@nox.session
+def github_release(session: nox.Session):
+    """Create a GitHub release with changelog notes after publishing to PyPI."""
+    check_no_modifications(session)
+    install(session, ".", "hatch")
+    version = session.run("hatch", "version", silent=True).strip()
+    notes = Path(session.create_tmp()) / "release-notes.md"
+    session.run(
+        "antsibull-changelog",
+        "generate",
+        version,
+        "--only-latest",
+        "--output-format",
+        "md",
+        "--output",
+        str(notes),
+    )
+    session.run(
+        "gh",
+        "release",
+        "create",
+        version,
+        "--repo",
+        RELEASE_REPOSITORY,
+        "--verify-tag",
+        "--title",
+        f"antsibull-changelog {version}",
+        "--notes-file",
+        str(notes),
+        *(["--prerelease"] if Version(version).is_prerelease else []),
+        external=True,
     )
 
 

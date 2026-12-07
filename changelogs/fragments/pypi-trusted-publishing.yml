@@ -1,0 +1,8 @@
+minor_changes:
+  - >-
+    Release tag pushes now trigger GitHub Actions to build and publish distributions
+    to PyPI using trusted publishing. Maintainers use ``nox -e post_release`` for the
+    local post-release version bump instead of ``nox -e publish``. The optional
+    ``nox -e github_release`` command creates a GitHub release with release notes
+    from the changelog after the version is available on PyPI
+    (https://github.com/ansible-community/antsibull-changelog/pull/243).
