@@ -84,10 +84,6 @@ To run specific tests:
 
 ## Creating a new release:
 
-Install the [GitHub CLI](https://cli.github.com/) and authenticate with `gh auth login`
-using an account that can create releases and read Actions runs in
-`ansible-community/antsibull-changelog`.
-
 1. Run `nox -e bump -- <version> <release_summary_message>`. This:
    * Bumps the package version in `src/antsibull_changelog/__init__.py`.
    * Creates `changelogs/fragments/<version>.yml` with a `release_summary` section.
@@ -95,21 +91,20 @@ using an account that can create releases and read Actions runs in
    * Commits with message `Release <version>.` and runs `git tag -a -m 'antsibull-changelog <version>' <version>`.
    * Runs `hatch build --clean` as a local packaging check; GitHub Actions builds
      the distributions used for publishing.
-2. Push the release commit and signed tag to the upstream repository, for example
-   with `git push --follow-tags origin`.
-3. Once CI passes on GitHub, run `nox -e publish`. This:
-   * Checks that the local and upstream release tags point to the current commit;
-   * Creates a GitHub release using the tag annotation as release notes, marking
-     prereleases appropriately;
-   * Waits for the release's `pypi-publish.yaml` workflow to build and upload the
-     distributions using PyPI trusted publishing;
-   * After successful publishing, bumps the version to `<version>.post0` and
-     creates the signed `Post-release version bump.` commit.
-4. Push the post-release commit to the appropriate remotes.
+2. Push the release commit without the tag, for example with
+   `git push --no-follow-tags origin HEAD`, and wait for CI to pass.
+3. Push the release tag with `git push origin tag <version>`. This triggers
+   GitHub Actions to build and publish the distributions to PyPI.
+4. Wait for publishing to succeed and check that the version appears on
+   [PyPI](https://pypi.org/project/antsibull-changelog/).
+5. Create a GitHub release for the tag using that version's changelog as the
+   release notes. You can use the web UI or the optional `nox -e github_release`
+   session. The session requires the [GitHub CLI](https://cli.github.com/) and
+   authentication with `gh auth login`.
+6. Run `nox -e post_release` to bump the version to `<version>.post0` and create
+   the signed `Post-release version bump.` commit. Push this commit upstream.
 
-If publishing fails, the local version is left unchanged; fix the cause, rerun
-the failed jobs in GitHub Actions, then run `nox -e publish` again to complete
-the version bump.
+If publishing fails, fix the cause and rerun the failed jobs in GitHub Actions.
 
 ## License
 
