@@ -335,7 +335,7 @@ def bump(session: nox.Session):
         session.run("hatch", "build", "--clean", str(dist))
 
 
-@nox.session
+@nox.session(name="post-release")
 def post_release(session: nox.Session):
     check_no_modifications(session)
     install(session, "hatch")

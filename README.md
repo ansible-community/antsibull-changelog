@@ -97,7 +97,7 @@ To run specific tests:
    * Publishes the release to PyPI;
    * Creates a draft release on GitHub.
 4. Publish the draft GitHub release.
-5. Run `nox -e post_release`. This:
+5. Run `nox -e post-release`. This:
    * Bumps the version to `<version>.post0`;
    * Adds the changed file to git and run `git commit -m 'Post-release version bump.'`;
 6. Run `git push` to the appropriate remotes.
