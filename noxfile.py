@@ -335,11 +335,10 @@ def bump(session: nox.Session):
         session.run("hatch", "build", "--clean", str(dist))
 
 
-@nox.session
-def publish(session: nox.Session):
+@nox.session(name="post-release")
+def post_release(session: nox.Session):
     check_no_modifications(session)
     install(session, "hatch")
-    session.run("hatch", "publish", *session.posargs)
     session.run("hatch", "version", "post")
     session.run("git", "add", "src/antsibull_changelog/__init__.py", external=True)
     session.run(

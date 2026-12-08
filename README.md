@@ -89,13 +89,18 @@ To run specific tests:
    * Creates `changelogs/fragments/<version>.yml` with a `release_summary` section.
    * Runs `antsibull-changelog release` and adds the changed files to git.
    * Commits with message `Release <version>.` and runs `git tag -a -m 'antsibull-changelog <version>' <version>`.
-   * Runs `hatch build --clean`.
+   * Runs `hatch build --clean` to check whether a build proceeds.
 2. Run `git push` to the appropriate remotes.
-3. Once CI passes on GitHub, run `nox -e publish`. This:
-   * Runs `hatch publish`;
+3. Once CI passes on GitHub, `git push` the tag to the appropriate remote.
+   This triggers a GitHub Action that:
+   * Builds the release;
+   * Publishes the release to PyPI;
+   * Creates a draft release on GitHub.
+4. Publish the draft GitHub release.
+5. Run `nox -e post-release`. This:
    * Bumps the version to `<version>.post0`;
    * Adds the changed file to git and run `git commit -m 'Post-release version bump.'`;
-4. Run `git push --follow-tags` to the appropriate remotes and create a GitHub release.
+6. Run `git push` to the appropriate remotes.
 
 ## License
 
